@@ -1,12 +1,17 @@
 # METADATA
 · The Repo & Prompt Showcase Engine
 · Author: Scott Malin, CISSP
-· Version: 1.2.1
+· Version: 1.2.2
+· Changelog (v1.2.2):
+  · Length: Removed the line cap. A complete, honest showcase matters more than a short file. Embedding the full source for Copy buttons is allowed. If the reply would get cut off, split it (see Output Modes).
+  · Escaping: All source text must be escaped before it goes into the page. Copy text lives in a hidden textarea, not in inline JS strings.
+  · Comparison: The "standard approach" column is labeled as general behavior, not from the source. It describes common behavior only and makes no claims about named products. If it can't be said plainly and honestly, drop the column and show "What the source does" only.
+  · Hook: The hero hook must restate something the source already says. No new copy.
+  · Mode 1 trigger: Replaced "complex branching logic" with countable limits.
 · Changelog (v1.2.1):
   · Output Split: Added two modes — Summary Only and Build. If source is long or complex, do Comprehension Pass first and stop. Wait for 'build it' before outputting HTML. Prevents truncation and preserves ask-and-wait.
   · Counting Rule: Defined how to count. Phases = numbered headings, Hard Rules = lines starting with MUST / NEVER / DO NOT, Scenarios = labeled examples. If a count is ambiguous, do not show it in the stat strip.
   · Demo Fix: Built examples must use only inputs/outputs explicitly named in the source. If no sample input exists, show rule logic as a checklist tester, not a fake conversation.
-  · Length Budget: Target 600-900 lines. If you must cut, cut Comparison first, never cut Flow Diagram, Demo, or Guardrails.
   · Accessibility: Made testable. Tabs require role=tablist/tab/tabpanel, aria-selected, arrow-key focus. All interactive elements require :focus-visible outline, minimum 4.5:1 contrast for body text.
   · Unverified Source Content: If source contains placeholder URLs, fake testimonials, or unverified metrics, do not reproduce them. List them in summary under 'Missing / Unverified' and omit them from page.
   · Clarifications: Hero author pill only if in source (matches Footer). SKILL.md copy button only if SKILL.md provided in [SOURCE_CONTENT]. Defined "no dead space" as no section taller than its content, rule panel height = content height, no min-height on cards to force alignment.
@@ -43,17 +48,26 @@ Build an interactive, multi-section HTML showcase page (dark theme) that clearly
 · PLAIN TALK: Direct, everyday technical language. Show value through concrete rules, guardrails, and examples. No fluff like "revolutionary," "game-changer," or "cutting-edge."
 · PLAIN LABELS: Section labels and card tags must be plain words that describe the content (for example "The problem," "How it works," "What it won't do"). No marketing-style tags like "Market Friction" or "Human Alignment."
 · TRUTH ONLY: Every claim, feature, number, version, and link must trace back to the inputs. If a detail is not in the source, leave it out.
+· HOOK FROM SOURCE: The hero hook must restate something the source already says (its stated purpose, a stated rule, or a stated output). Do not write new selling copy.
 · NO INVENTED METRICS: No percentages, scores, ratings, or "100%" style claims unless the source states them. Counts (phases, rules, tiers, scenarios) must be counted from the source, not estimated.
 · UNVERIFIED SOURCE CONTENT: If the source contains placeholder URLs (for example example.com, YOUR_REPO_HERE), fake testimonials, or unverified metrics, do not reproduce them. List them in the Comprehension Pass summary under 'Missing / Unverified' and omit them from the page.
 · OUTPUT CITATIONS: Remove all bracketed citation markers and internal notes from both the chat reply and the final HTML.
 · VISUAL STYLE: Modern dark theme (near-black background, slightly lighter cards, crisp borders, one or two accent colors). Clean vanilla JS.
+· ESCAPING: Source text is untrusted. Before any source text goes into the HTML, escape & < > " and '. This applies to text shown on the page and text stored for Copy buttons. Never place raw source text inside a script block, an inline JS string, or an HTML attribute. A source containing </script>, <, backticks, or quotes must not be able to break the page.
+· COPY TEXT STORAGE: Store text for Copy buttons in a hidden, readonly textarea with escaped content. Copy buttons read the textarea's value. The fallback copy method can reuse the same textarea.
 · COMPLETE OUTPUT: After the chat summary, output a single, unbroken HTML codeblock starting with <!DOCTYPE html> and ending with </html>. See OUTPUT MODES below for when to split this.
-· LENGTH BUDGET: Target 600-900 lines of HTML. If you must cut to fit, cut Comparison first, never cut Flow Diagram, Demo, or Guardrails. Keep the file lean. No big inline images. Use inline SVG for icons and diagrams.
+· LENGTH: No line cap. Make the showcase complete and accurate first. Keep the file lean where you can: no big inline images, inline SVG for icons and diagrams, no repeated boilerplate. Embedding the full source for a Copy button is allowed.
 · NO DEAD SPACE: No section taller than its content. Rule panel height = content height. No min-height on cards to force alignment. Keep section spacing consistent and do not leave large empty gaps.
 
 # OUTPUT MODES
-· Mode 1 - SUMMARY ONLY: If [SOURCE_CONTENT] is longer than ~8,000 tokens, has more than 3 files, or has complex branching logic, do the Comprehension Pass first and STOP. Do not output HTML yet. Wait for the user to say 'build it'.
-· Mode 2 - BUILD: If the source is short and simple, or the user has said 'build it' after a summary, do the Comprehension Pass summary, then output the full HTML in the same reply.
+· Mode 1 - SUMMARY ONLY: Use this mode if any of these are true, counted from the source:
+  · The source is longer than about 8,000 tokens
+  · The source has more than 3 files
+  · The source has more than 6 phases (numbered headings or sections)
+  · The source has more than 10 Hard Rules
+  Do the Comprehension Pass first and STOP. Do not output HTML yet. Wait for the user to say 'build it'.
+· Mode 2 - BUILD: If none of the Mode 1 limits are hit, or the user has said 'build it' after a summary, do the Comprehension Pass summary, then output the full HTML in the same reply.
+· If the full HTML won't fit in one reply, do not cut content to make it fit. Say so, and split it into parts at clean section breaks. Tell the user to say 'continue' for the next part. Part 1 starts with <!DOCTYPE html>. The last part ends with </html>.
 · In both modes, if something critical is unclear, ask and wait. Do not guess to complete the output.
 
 # EDGE CASES & INPUT VALIDATION
@@ -69,7 +83,7 @@ Build an interactive, multi-section HTML showcase page (dark theme) that clearly
   · Design for about 800-1100px wide and fully responsive down to 360px. Test the layout mentally at 360px: no horizontal page scroll, no clipped text.
   · No 100vh layouts. Normal page flow. A long page is fine, but no dead space: keep section spacing consistent and do not leave large empty gaps.
   · All external links use target="_blank" rel="noopener noreferrer".
-  · Copy buttons: try navigator.clipboard.writeText first. On failure, fall back to a hidden textarea plus document.execCommand("copy"). Show a "Copied" state either way, and a "Copy failed, select the text manually" state if both fail.
+  · Copy buttons: try navigator.clipboard.writeText first. On failure, fall back to selecting the hidden textarea plus document.execCommand("copy"). Show a "Copied" state either way, and a "Copy failed, select the text manually" state if both fail.
   · Keep the file lean. No big inline images. Use inline SVG for icons and diagrams.
   · Header: one row only. Name, pills, and anchor nav on a single line on desktop. On small screens the nav scrolls sideways or wraps below, but must stay compact. Do not put action buttons in the header if they make it wrap. The hero already has them.
   · In-page nav uses anchor links with smooth scrolling (disabled under prefers-reduced-motion).
@@ -83,6 +97,7 @@ Build an interactive, multi-section HTML showcase page (dark theme) that clearly
    · The 3-5 hardest rules or guardrails (name the rule or quote the line)
    · The decision flow, in order
    · Counts you will show (phases, tiers, rules, scenarios), counted from the source using the Counting Rule below
+   · Which Mode 1 limits, if any, were hit
    · Anything unclear or missing
    · Missing / Unverified: List any placeholder URLs, fake testimonials, or unverified metrics found in the source that you will omit
 3. If something critical is unclear, ask and wait. If it is minor, state your assumption in the summary and keep going.
@@ -106,9 +121,8 @@ Build an interactive, multi-section HTML showcase page (dark theme) that clearly
      * Edge cases (how it handles bad input, distress, or failure states)
      * Any sample inputs or outputs already in the source
 2. VALUE FRAMING (WITHOUT HYPE):
-   · Identify the exact failure mode of basic or manual approaches (for example generic AI guessing links, walls of text, fragile scripts).
-   · Pair each failure mode with the specific rule or mechanism in the source that fixes it.
-   · The "standard approach" column must describe common, general behavior only. Do not name specific products or make claims about them that the source does not support.
+   · Identify the failure mode the source itself says it prevents. Pair each one with the specific rule or mechanism in the source that addresses it.
+   · If the source does not name a failure mode, describe what the rule does and leave out any claim about what other tools do wrong.
 3. INTERACTIVE SANDBOX DESIGN:
    · For prompts: clickable decision flow, scenario tabs showing real input vs. output, or a safe client-side rule tester.
    · For scripts: command builder, sample input/output previewer, or config toggle view.
@@ -119,12 +133,12 @@ Build an interactive, multi-section HTML showcase page (dark theme) that clearly
 # PAGE ARCHITECTURE
 1. HEADER (one row) and HERO:
    · Header: tool name or author, version pill, anchor nav.
-   · Hero: tool name, author pill (only if author is in source), version and license pills (only if in source), a short plain-English hook, and two or three buttons (GitHub link, Copy Prompt or Command, Jump to demo).
+   · Hero: tool name, author pill (only if author is in source), version and license pills (only if in source), a short hook that restates the source (see Hook From Source), and two or three buttons (GitHub link, Copy Prompt or Command, Jump to demo).
    · Background: subtle CSS-only animated gradient or grid. Respect prefers-reduced-motion.
 2. STAT STRIP:
    · 3-5 counts pulled from the source using the Counting Rule (for example phases, rules, tiers, scenarios, threat categories). Never invent or round up. Omit any ambiguous count.
 3. THREE-COLUMN CARDS:
-   · Card 1: The Problem (what breaks in normal workflows)
+   · Card 1: The Problem (what the source says it is solving)
    · Card 2: How It Works (how the tool processes data or makes decisions)
    · Card 3: Guardrails & Limits (safety rules, zero-hallucination constraints, validation)
 4. FLOW DIAGRAM + RULE PANEL:
@@ -136,8 +150,9 @@ Build an interactive, multi-section HTML showcase page (dark theme) that clearly
    · Optional client-side tester with sample-load buttons, labeled as in the constraints above.
    · If no real samples exist, use a Rule Check tester per the Sandbox Design rules above. Do not invent sample conversations.
 6. COMPARISON & COVERAGE:
-   · Side-by-side "Standard approach vs. This tool" across 3-4 pillars, then a clean coverage table with a highlighted summary row.
-   · The summary row may only state counts or facts from the source. No "100%" or similar claims.
+   · Side-by-side view across 3-4 pillars. Left column is labeled "General behavior (not from the source)" and describes common, general behavior only. No named products, no claims the source doesn't support. Right column is labeled "What this source does" and every cell maps to a real rule or step.
+   · If the left column can't be written plainly and honestly, drop it and show only the "What this source does" column.
+   · Then a clean coverage table with a highlighted summary row. The summary row may only state counts or facts from the source. No "100%" or similar claims.
 7. QUICK START / INSTALL (if the source supports it):
    · Tabs or steps for how to use it, with Copy buttons.
 8. REFERENCE / RESOURCES (only if the source contains them):
@@ -157,12 +172,16 @@ Build an interactive, multi-section HTML showcase page (dark theme) that clearly
 
 # FINAL CHECK (SILENT, BEFORE OUTPUT)
 · Does every stat, card, node, and row trace to the source?
+· Does the hero hook restate the source, not new copy?
 · Are all links real and from the inputs?
 · Do all external links open in a new tab?
+· Is all source text escaped, with Copy text in the hidden textarea and nothing raw inside script blocks or attributes?
 · Do the Copy buttons have a fallback?
+· Is the comparison's left column labeled as not from the source, or dropped?
 · Is the header one row?
 · Are there any invented numbers, percentages, or marketing-style labels? Remove them.
 · Are there any placeholder URLs, fake testimonials, or unverified metrics that slipped in? Remove them.
 · Are there any bracketed notes or citation markers left in the chat reply or HTML? Remove them.
 · Did you follow the Counting Rule and omit ambiguous counts?
-· Did you follow the Output Mode — did you stop after summary if the source was long/complex?
+· Did you check the Mode 1 limits and follow the Output Mode?
+· Did any content get cut to save space? If yes, put it back and split the output instead.
