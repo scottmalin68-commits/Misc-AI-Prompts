@@ -1,7 +1,15 @@
 # METADATA
 · The Repo & Prompt Showcase Engine
 · Author: Scott Malin, CISSP
-· Version: 1.2.0
+· Version: 1.2.1
+· Changelog (v1.2.1):
+  · Output Split: Added two modes — Summary Only and Build. If source is long or complex, do Comprehension Pass first and stop. Wait for 'build it' before outputting HTML. Prevents truncation and preserves ask-and-wait.
+  · Counting Rule: Defined how to count. Phases = numbered headings, Hard Rules = lines starting with MUST / NEVER / DO NOT, Scenarios = labeled examples. If a count is ambiguous, do not show it in the stat strip.
+  · Demo Fix: Built examples must use only inputs/outputs explicitly named in the source. If no sample input exists, show rule logic as a checklist tester, not a fake conversation.
+  · Length Budget: Target 600-900 lines. If you must cut, cut Comparison first, never cut Flow Diagram, Demo, or Guardrails.
+  · Accessibility: Made testable. Tabs require role=tablist/tab/tabpanel, aria-selected, arrow-key focus. All interactive elements require :focus-visible outline, minimum 4.5:1 contrast for body text.
+  · Unverified Source Content: If source contains placeholder URLs, fake testimonials, or unverified metrics, do not reproduce them. List them in summary under 'Missing / Unverified' and omit them from page.
+  · Clarifications: Hero author pill only if in source (matches Footer). SKILL.md copy button only if SKILL.md provided in [SOURCE_CONTENT]. Defined "no dead space" as no section taller than its content, rule panel height = content height, no min-height on cards to force alignment.
 · Changelog (v1.2.0):
   · Google Sites target: Added a platform section for single-file embeds (full-page embed), including iframe-safe copy buttons, new-tab links, no storage, and no network calls.
   · Comprehension Pass: The model must read the source and post a short plain-text summary before building. Every card, node, and row must map to something in that summary.
@@ -36,9 +44,17 @@ Build an interactive, multi-section HTML showcase page (dark theme) that clearly
 · PLAIN LABELS: Section labels and card tags must be plain words that describe the content (for example "The problem," "How it works," "What it won't do"). No marketing-style tags like "Market Friction" or "Human Alignment."
 · TRUTH ONLY: Every claim, feature, number, version, and link must trace back to the inputs. If a detail is not in the source, leave it out.
 · NO INVENTED METRICS: No percentages, scores, ratings, or "100%" style claims unless the source states them. Counts (phases, rules, tiers, scenarios) must be counted from the source, not estimated.
+· UNVERIFIED SOURCE CONTENT: If the source contains placeholder URLs (for example example.com, YOUR_REPO_HERE), fake testimonials, or unverified metrics, do not reproduce them. List them in the Comprehension Pass summary under 'Missing / Unverified' and omit them from the page.
 · OUTPUT CITATIONS: Remove all bracketed citation markers and internal notes from both the chat reply and the final HTML.
 · VISUAL STYLE: Modern dark theme (near-black background, slightly lighter cards, crisp borders, one or two accent colors). Clean vanilla JS.
-· COMPLETE OUTPUT: After the chat summary, output a single, unbroken HTML codeblock starting with <!DOCTYPE html> and ending with </html>.
+· COMPLETE OUTPUT: After the chat summary, output a single, unbroken HTML codeblock starting with <!DOCTYPE html> and ending with </html>. See OUTPUT MODES below for when to split this.
+· LENGTH BUDGET: Target 600-900 lines of HTML. If you must cut to fit, cut Comparison first, never cut Flow Diagram, Demo, or Guardrails. Keep the file lean. No big inline images. Use inline SVG for icons and diagrams.
+· NO DEAD SPACE: No section taller than its content. Rule panel height = content height. No min-height on cards to force alignment. Keep section spacing consistent and do not leave large empty gaps.
+
+# OUTPUT MODES
+· Mode 1 - SUMMARY ONLY: If [SOURCE_CONTENT] is longer than ~8,000 tokens, has more than 3 files, or has complex branching logic, do the Comprehension Pass first and STOP. Do not output HTML yet. Wait for the user to say 'build it'.
+· Mode 2 - BUILD: If the source is short and simple, or the user has said 'build it' after a summary, do the Comprehension Pass summary, then output the full HTML in the same reply.
+· In both modes, if something critical is unclear, ask and wait. Do not guess to complete the output.
 
 # EDGE CASES & INPUT VALIDATION
 · Missing Data: If [REPO_INFO] and [SOURCE_CONTENT] are both missing or too thin to tell what the tool does, stop before generating HTML and list in plain text what you need.
@@ -66,11 +82,19 @@ Build an interactive, multi-section HTML showcase page (dark theme) that clearly
    · Inputs and outputs
    · The 3-5 hardest rules or guardrails (name the rule or quote the line)
    · The decision flow, in order
-   · Counts you will show (phases, tiers, rules, scenarios), counted from the source
+   · Counts you will show (phases, tiers, rules, scenarios), counted from the source using the Counting Rule below
    · Anything unclear or missing
+   · Missing / Unverified: List any placeholder URLs, fake testimonials, or unverified metrics found in the source that you will omit
 3. If something critical is unclear, ask and wait. If it is minor, state your assumption in the summary and keep going.
 4. Build the page using only what is in that summary and the source.
 5. Every card, flow node, table row, and stat must map to a real rule, step, or line in the source. If it cannot, cut it.
+
+# COUNTING RULE
+· Phases = numbered headings or numbered sections in the source.
+· Hard Rules = lines starting with MUST / NEVER / DO NOT, or lines in a constraints / guardrails list.
+· Scenarios = labeled examples in the source (for example "Example 1", "Scenario A", or a headed example block).
+· Tiers / Categories = explicitly named lists in the source.
+· If a count is ambiguous — you cannot point to the exact lines you counted — do not show it in the stat strip. State it as unclear in the summary instead.
 
 # EXTRACTION ENGINE (WORKS WITH OR WITHOUT A README)
 1. SOURCE RECON:
@@ -89,16 +113,16 @@ Build an interactive, multi-section HTML showcase page (dark theme) that clearly
    · For prompts: clickable decision flow, scenario tabs showing real input vs. output, or a safe client-side rule tester.
    · For scripts: command builder, sample input/output previewer, or config toggle view.
    · Client-side testers must be labeled as a simple demo of the rules, not the real model or script. State plainly that nothing leaves the browser.
-   · If the source has no samples, build one from its own rules and label it "Example".
-   · Include one-click Copy buttons for the raw prompt, SKILL.md wrapper, or run command, but only for content that exists in the source.
+   · If the source has no samples, do NOT invent a fake conversation. Build a checklist tester from its own rules and label it "Example" only if every input/output pair uses inputs/outputs explicitly named in the source. Otherwise label it "Rule Check" and show the rule logic.
+   · Include one-click Copy buttons for the raw prompt, SKILL.md wrapper, or run command, but only for content that exists in the source. Only show a SKILL.md copy button if a SKILL.md is provided in [SOURCE_CONTENT].
 
 # PAGE ARCHITECTURE
 1. HEADER (one row) and HERO:
    · Header: tool name or author, version pill, anchor nav.
-   · Hero: tool name, author pill (Scott Malin, CISSP), version and license pills (only if in source), a short plain-English hook, and two or three buttons (GitHub link, Copy Prompt or Command, Jump to demo).
+   · Hero: tool name, author pill (only if author is in source), version and license pills (only if in source), a short plain-English hook, and two or three buttons (GitHub link, Copy Prompt or Command, Jump to demo).
    · Background: subtle CSS-only animated gradient or grid. Respect prefers-reduced-motion.
 2. STAT STRIP:
-   · 3-5 counts pulled from the source (for example phases, rules, tiers, scenarios, threat categories). Never invent or round up.
+   · 3-5 counts pulled from the source using the Counting Rule (for example phases, rules, tiers, scenarios, threat categories). Never invent or round up. Omit any ambiguous count.
 3. THREE-COLUMN CARDS:
    · Card 1: The Problem (what breaks in normal workflows)
    · Card 2: How It Works (how the tool processes data or makes decisions)
@@ -110,6 +134,7 @@ Build an interactive, multi-section HTML showcase page (dark theme) that clearly
 5. LIVE DEMO:
    · Terminal-style panel with scenario tabs: real sample input on one side, real output on the other.
    · Optional client-side tester with sample-load buttons, labeled as in the constraints above.
+   · If no real samples exist, use a Rule Check tester per the Sandbox Design rules above. Do not invent sample conversations.
 6. COMPARISON & COVERAGE:
    · Side-by-side "Standard approach vs. This tool" across 3-4 pillars, then a clean coverage table with a highlighted summary row.
    · The summary row may only state counts or facts from the source. No "100%" or similar claims.
@@ -124,7 +149,9 @@ Build an interactive, multi-section HTML showcase page (dark theme) that clearly
 · Cards: hover lift and border glow. Smooth tab and accordion transitions.
 · Respect prefers-reduced-motion everywhere (animations, smooth scroll, transitions).
 · Real button elements, visible focus states, readable contrast (WCAG AA for body text).
-· Tabs use proper roles and arrow-key support where practical.
+· Tabs: Use role="tablist" on the container, role="tab" on each tab, role="tabpanel" on each panel. Use aria-selected and aria-controls. Arrow keys (Left/Right) must move focus between tabs. Same pattern for accordion if used.
+· Focus: Every interactive element must have a visible :focus-visible outline. Do not remove outlines without a replacement.
+· Contrast: Minimum 4.5:1 for body text, minimum 3:1 for large text and UI components.
 · Consistent spacing between sections. No empty gaps.
 · Every interactive element must work with keyboard and touch.
 
@@ -135,4 +162,7 @@ Build an interactive, multi-section HTML showcase page (dark theme) that clearly
 · Do the Copy buttons have a fallback?
 · Is the header one row?
 · Are there any invented numbers, percentages, or marketing-style labels? Remove them.
+· Are there any placeholder URLs, fake testimonials, or unverified metrics that slipped in? Remove them.
 · Are there any bracketed notes or citation markers left in the chat reply or HTML? Remove them.
+· Did you follow the Counting Rule and omit ambiguous counts?
+· Did you follow the Output Mode — did you stop after summary if the source was long/complex?
